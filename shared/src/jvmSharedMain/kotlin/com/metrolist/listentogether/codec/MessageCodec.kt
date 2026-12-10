@@ -11,6 +11,8 @@ import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
 import com.metrolist.shared.listentogether.network.BufferReadyPayload
 import com.metrolist.shared.listentogether.network.BufferWaitPayload
+import com.metrolist.shared.listentogether.network.ChatHistoryPayload
+import com.metrolist.shared.listentogether.network.ChatMessagePayload
 import com.metrolist.shared.listentogether.network.ClientCapabilities
 import com.metrolist.shared.listentogether.network.CreateRoomPayload
 import com.metrolist.shared.listentogether.network.ErrorPayload
@@ -485,6 +487,20 @@ class MessageCodec(
                     .build()
             }
 
+
+            is ChatMessagePayload -> {
+                Listentogether.ChatMessagePayload
+                    .newBuilder()
+                    .setTypeValue(payload.type)
+                    .setPayload(payload.payload)
+                    .setReplyToId(payload.replyToId)
+                    .setRoomCode(payload.roomCode)
+                    .setSenderId(payload.senderId)
+                    .setSenderUsername(payload.senderUsername)
+                    .setTimestampMs(payload.timestampMs)
+                    .setMessageId(payload.messageId)
+                    .build()
+            }
             else -> {
                 throw IllegalArgumentException("Unsupported payload type: ${payload::class.simpleName}")
             }
@@ -739,6 +755,16 @@ class MessageCodec(
                 SuggestionSubmittedPayload(pb.suggestionId, protoToTrackInfo(pb.trackInfo))
             }
 
+
+            MessageTypes.CHAT_SEND, MessageTypes.CHAT_ACK -> {
+                val pb = Listentogether.ChatMessagePayload.parseFrom(payloadBytes)
+                pb.toChatModel()
+            }
+
+            MessageTypes.CHAT_HISTORY -> {
+                val pb = Listentogether.ChatHistoryPayload.parseFrom(payloadBytes)
+                ChatHistoryPayload(messages = pb.messagesList.map { it.toChatModel() })
+            }
             else -> {
                 throw IllegalArgumentException("Unsupported Listen Together message type: $msgType")
             }
@@ -835,5 +861,17 @@ class MessageCodec(
             queue = proto.queueList.map { protoToTrackInfo(it) },
             revision = proto.revision,
             queueTitle = proto.queueTitle.takeIf { it.isNotEmpty() },
+        )
+
+    private fun Listentogether.ChatMessagePayload.toChatModel() =
+        ChatMessagePayload(
+            type = typeValue,
+            payload = payload,
+            replyToId = replyToId,
+            roomCode = roomCode,
+            senderId = senderId,
+            senderUsername = senderUsername,
+            timestampMs = timestampMs,
+            messageId = messageId,
         )
 }

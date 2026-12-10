@@ -50,6 +50,9 @@ object MessageTypes {
     const val ACK = "ack"
     const val SERVER_RESTARTING = "server_restarting"
     const val SUGGESTION_SUBMITTED = "suggestion_submitted"
+    const val CHAT_SEND = "chat_send"
+    const val CHAT_ACK = "chat_ack"
+    const val CHAT_HISTORY = "chat_history"
 }
 
 object ProtocolFeatures {
@@ -409,3 +412,28 @@ internal fun validateRoomResponse(
     require(roomCode.isNotBlank() && userId.isNotBlank() && state.hostId.isNotBlank()) { "Missing room identifiers" }
     require(state.roomCode == roomCode) { "Room state does not match response" }
 }
+
+// ===== Listen Together Chat =====
+
+object ChatContentTypes {
+    const val TEXT = 1
+    const val GIF = 2
+    const val STICKER = 3
+}
+
+@Serializable
+data class ChatMessagePayload(
+    val type: Int,
+    val payload: String,
+    val replyToId: String = "",
+    val roomCode: String = "",
+    val senderId: String = "",
+    val senderUsername: String = "",
+    val timestampMs: Long = 0L,
+    val messageId: String = "",
+)
+
+@Serializable
+data class ChatHistoryPayload(
+    val messages: List<ChatMessagePayload> = emptyList(),
+)

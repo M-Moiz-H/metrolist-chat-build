@@ -248,6 +248,8 @@ import com.metrolist.shared.listentogether.ListenTogetherEvent
 import com.metrolist.shared.listentogether.ListenTogetherJoinRequest
 import com.metrolist.shared.listentogether.ListenTogetherLogEntry
 import com.metrolist.shared.listentogether.ListenTogetherManager
+import androidx.compose.material3.ModalBottomSheet
+import com.metrolist.shared.listentogether.chat.ListenTogetherChatSheet
 import com.metrolist.shared.listentogether.ListenTogetherRoomRole
 import com.metrolist.shared.listentogether.ListenTogetherServer
 import com.metrolist.shared.listentogether.ListenTogetherSuggestion
@@ -965,6 +967,15 @@ private fun ListenTogetherCreateJoinScreen(
         onNavigateBack = onNavigateBack,
         title = "",
     ) { paddingValues ->
+        if (showChat) {
+            ModalBottomSheet(onDismissRequest = { showChat = false }) {
+                ListenTogetherChatSheet(
+                    manager = manager,
+                    selfId = manager.userId.collectAsState().value ?: "",
+                    selfName = manager.username.collectAsState().value,
+                )
+            }
+        }
         val hingeSplit = rememberHingeSplitState()
         BoxWithConstraints(
             modifier =
@@ -1546,6 +1557,7 @@ private fun ListenTogetherRoomScreen(
 ) {
     val isHost = listenTogetherControls(Settings.shared.listenTogetherEnabled, role, inRoom = true).canModerate
     val authenticated by manager.roomAuthenticated.collectAsState()
+    var showChat by remember { mutableStateOf(false) }
     val failedTrack by manager.failedRoomTrack.collectAsState()
     val submittedSuggestions by manager.submittedSuggestions.collectAsState()
     val copyLinkLabel = stringResource(Res.string.listen_together_copy_link)
@@ -1565,6 +1577,12 @@ private fun ListenTogetherRoomScreen(
         onNavigateBack = onNavigateBack,
         title = stringResource(Res.string.listen_together_room),
         actions = {
+            TextButton(
+                onClick = { showChat = true },
+                shapes = ButtonDefaults.shapes(),
+            ) {
+                Text("Chat")
+            }
             var isShiftPressed by remember { mutableStateOf(false) }
             val shareParty = {
                 val link = manager.roomLink(useParty = true) ?: ShareUrls.party(roomState.roomCode, true)
@@ -1612,6 +1630,15 @@ private fun ListenTogetherRoomScreen(
             }
         },
     ) { paddingValues ->
+        if (showChat) {
+            ModalBottomSheet(onDismissRequest = { showChat = false }) {
+                ListenTogetherChatSheet(
+                    manager = manager,
+                    selfId = manager.userId.collectAsState().value ?: "",
+                    selfName = manager.username.collectAsState().value,
+                )
+            }
+        }
         val hingeSplit = rememberHingeSplitState()
         BoxWithConstraints(
             modifier =

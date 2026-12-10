@@ -10,6 +10,8 @@ import com.metrolist.shared.listentogether.network.ApproveSuggestionPayload
 import com.metrolist.shared.listentogether.network.BufferCompletePayload
 import com.metrolist.shared.listentogether.network.BufferReadyPayload
 import com.metrolist.shared.listentogether.network.BufferWaitPayload
+import com.metrolist.shared.listentogether.network.ChatHistoryPayload
+import com.metrolist.shared.listentogether.network.ChatMessagePayload
 import com.metrolist.shared.listentogether.network.ClientCapabilities
 import com.metrolist.shared.listentogether.network.CreateRoomPayload
 import com.metrolist.shared.listentogether.network.ErrorPayload
@@ -709,6 +711,38 @@ class ListenTogetherManager(
         sendPendingSuggestions()
     }
 
+
+    // ===== Listen Together Chat =====
+
+    private val _chatMessages = MutableStateFlow<List<ChatMessagePayload>>(emptyList())
+    val chatMessages: StateFlow<List<ChatMessagePayload>> = _chatMessages.asStateFlow()
+
+    fun sendChatMessage(
+        type: Int,
+        payload: String,
+        replyToId: String = "",
+    ) {
+        if (!_isInRoom.value) return
+        launchSend(
+            MessageTypes.CHAT_SEND,
+            ChatMessagePayload(type = type, payload = payload, replyToId = replyToId),
+        )
+    }
+
+    fun requestChatHistory() {
+        if (!_isInRoom.value) return
+        launchSend(MessageTypes.CHAT_HISTORY)
+    }
+
+    private fun handleChatMessage(message: ChatMessagePayload) {
+        if (_chatMessages.value.none { it.messageId == message.messageId }) {
+            _chatMessages.update { (it + message).takeLast(200) }
+        }
+    }
+
+    private fun handleChatHistory(history: ChatHistoryPayload) {
+        _chatMessages.value = history.messages
+    }
     private fun sendPendingSuggestions() {
         scope.launch {
             suggestionSendMutex.withLock {
@@ -1519,6 +1553,14 @@ class ListenTogetherManager(
                 emitFailure(ListenTogetherText.KICKED, reason)
             }
 
+
+            MessageTypes.CHAT_SEND, MessageTypes.CHAT_ACK -> {
+                handleChatMessage(payload as? ChatMessagePayload ?: return)
+            }
+
+            MessageTypes.CHAT_HISTORY -> {
+                handleChatHistory(payload as? ChatHistoryPayload ?: return)
+            }
             MessageTypes.ERROR -> {
                 val error = payload as? ErrorPayload ?: return
                 if (decidedSuggestionId != null) {

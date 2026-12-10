@@ -62,6 +62,9 @@ internal fun payloadMatchesMessageType(
         MessageTypes.ACK -> payload == null
         MessageTypes.SERVER_RESTARTING -> payload is ServerRestartingPayload
         MessageTypes.SUGGESTION_SUBMITTED -> payload is SuggestionSubmittedPayload
+        MessageTypes.CHAT_SEND -> payload is ChatMessagePayload
+        MessageTypes.CHAT_ACK -> payload is ChatMessagePayload
+        MessageTypes.CHAT_HISTORY -> payload == null
         else -> false
     }
 
@@ -107,6 +110,9 @@ internal val knownMessageTypes =
         MessageTypes.ACK,
         MessageTypes.SERVER_RESTARTING,
         MessageTypes.SUGGESTION_SUBMITTED,
+        MessageTypes.CHAT_SEND,
+        MessageTypes.CHAT_ACK,
+        MessageTypes.CHAT_HISTORY,
     )
 
-internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK)
+internal val payloadlessMessageTypes = setOf(MessageTypes.LEAVE_ROOM, MessageTypes.REQUEST_SYNC, MessageTypes.ACK, MessageTypes.CHAT_HISTORY)

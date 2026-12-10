@@ -6,17 +6,12 @@ plugins {
 }
 
 // Adoptium publishes no Windows ARM64 JDK 25; Microsoft's OpenJDK build is the one available there.
-val jdkVendor =
-    if (System.getProperty("os.name").startsWith("Windows") && System.getProperty("os.arch") == "aarch64") {
-        JvmVendorSpec.MICROSOFT
-    } else {
         JvmVendorSpec.ADOPTIUM
     }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
-        vendor = jdkVendor
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
