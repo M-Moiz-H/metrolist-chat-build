@@ -967,15 +967,6 @@ private fun ListenTogetherCreateJoinScreen(
         onNavigateBack = onNavigateBack,
         title = "",
     ) { paddingValues ->
-        if (showChat) {
-            ModalBottomSheet(onDismissRequest = { showChat = false }) {
-                ListenTogetherChatSheet(
-                    manager = manager,
-                    selfId = manager.userId.collectAsState().value ?: "",
-                    selfName = manager.username.collectAsState().value,
-                )
-            }
-        }
         val hingeSplit = rememberHingeSplitState()
         BoxWithConstraints(
             modifier =
